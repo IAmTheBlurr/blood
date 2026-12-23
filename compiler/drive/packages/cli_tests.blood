@@ -3987,6 +3987,12 @@ test "pkg_official_repo_url precedence: BLOOD_PKG_OFFICIAL_REPO > BLOOD_TOOLCHAI
         blood.drive_core.host_setenv("BLOOD_TOOLCHAIN_REPO", "example-org/blood-mirror.git")
         assert pkg_official_repo_url() == "https://github.com/example-org/blood-mirror.git"
 
+        if std.os.windows() {
+            for path in ["C:\\work\\mirror", "D:/src/mirror.git"] {
+                blood.drive_core.host_setenv("BLOOD_TOOLCHAIN_REPO", path)
+                assert pkg_official_repo_url() == path
+            }
+        }
         blood.drive_core.host_setenv("BLOOD_PKG_OFFICIAL_REPO", "file:///tmp/custom-blood.git")
         assert pkg_official_repo_url() == "file:///tmp/custom-blood.git"
     }
@@ -4137,6 +4143,30 @@ test "pkg cli: DepSource.Blood resolves official packages via mirror workspace.b
             err => fail err
         }
         assert path_refused
+    }
+}
+
+test "pkg cli: Windows paths select local packages and preserve dependency checks" {
+    let empty: Vec<blood.drive_core.PkgFound> = []
+    if !std.os.windows() {
+        assert pcli_norm_fails(PkgAddRequest { spec: "..\\lib" }, true, empty, "app")
+        return
+    }
+    provide { std.os.Libc, std.sys.SystemFs } {
+        let ws = std.os.temp_dir(blood.drive_core.host_temp_dir(), "pkg-win-paths")?
+        defer { std.os.remove_all(ws) ?? () }
+        std.sys.Fs.make_dir_all("$ws/app")?
+        std.sys.Fs.make_dir_all("$ws/lib")?
+        pf_write("$ws/workspace.blood", "Workspace { members: [\"app\", \"lib\"] }\n")
+        pf_write("$ws/app/package.blood", "Package { name: \"app\" }\n")
+        pf_write("$ws/lib/package.blood", "Package { name: \"lib\" }\n")
+        let full = std.path.normalize_in(.Windows, "$ws/lib")
+        for spec in ["..\\lib", ".\\..\\lib\\", full.clone(), blood.drive_core.path_to_slashes(full)] {
+            let req = PkgAddRequest { spec: spec.clone() }
+            let prep = pkg_cli_prepare_add("$ws/app/package.blood", ws, "$ws/package.lock", req, false)?
+            assert prep.dep.name == "lib" && prep.dep.source is blood.drive_core.DepSource.Path { path: "../lib" }
+            assert pcli_norm_fails(PkgAddRequest { spec: spec.clone(), tag: .Some("v1") }, true, empty, "app")
+        }
     }
 }
 

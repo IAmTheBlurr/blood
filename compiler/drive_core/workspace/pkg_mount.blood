@@ -187,14 +187,14 @@ pub fn pkg_is_official_url(url: str) -> bool {
 
 /// Resolved official Blood package repository URL for fetching `DepSource.Blood` (never
 /// recorded in `package.lock`, which always stores `PKG_OFFICIAL_REPO_URL`).
-/// Checks `BLOOD_PKG_OFFICIAL_REPO` first, then derives `https://github.com/<repo>.git` from
-/// `BLOOD_TOOLCHAIN_REPO`, falling back to `PKG_OFFICIAL_REPO_URL`.
+/// Checks `BLOOD_PKG_OFFICIAL_REPO` first. For package fetches, `BLOOD_TOOLCHAIN_REPO`
+/// passes through URLs and absolute host paths and expands GitHub repository names.
 pub fn pkg_official_repo_url() -> str needs { std.os.Libc } {
     if provide { std.sys.SystemEnv } { std.sys.Env.var_non_empty("BLOOD_PKG_OFFICIAL_REPO") } is Option.Some(raw) {
         return raw
     }
     if provide { std.sys.SystemEnv } { std.sys.Env.var_non_empty("BLOOD_TOOLCHAIN_REPO") } is Option.Some(repo) {
-        if repo.contains("://") || repo.starts_with("/") { return repo }
+        if repo.contains("://") || std.path.is_abs_in(std.path.host_flavor(), repo) { return repo }
         if repo.ends_with(".git") { return "https://github.com/$repo" }
         return "https://github.com/${repo}.git"
     }

@@ -59,6 +59,14 @@ priv fn pkg_cli_prepare_add_with(
     let ws_members = snap.found.clone()
     let root_name = snap.root_name.clone()
     let dep = pkg_normalize_add_spec(req, in_ws, ws_members, root_name)?
+    // Store paths relative to the declaring package. Workspace validation still
+    // rejects dependencies outside the checkout.
+    if std.os.windows() && dep.source is blood.drive_core.DepSource.Path { path } {
+        let rel = if std.path.is_fully_qualified_win(path) {
+            std.path.relative_in(.Windows, pkg_cli_path_key(cli_dir_of(manifest_path)), path)
+        } else { std.path.normalize_in(.Windows, path) }
+        dep.source = blood.drive_core.DepSource.Path { path: blood.drive_core.path_to_slashes(rel) }
+    }
     if dep.source is blood.drive_core.DepSource.Git { url, rev, tag, branch, .. } && url != "" && rev == "" && tag == "" && branch == "" {
         let hint = if req.spec.starts_with("github:") { "(@ref, --tag, --branch, or --rev)" } else { "(--tag, --branch, or --rev)" }
         fail PkgFault { why: "Git dependency '${dep.name}' requires a revision selector $hint" }

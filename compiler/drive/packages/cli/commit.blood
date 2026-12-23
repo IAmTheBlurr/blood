@@ -127,7 +127,9 @@ priv fn pkg_cli_has_git_scheme(s: str) -> bool {
 }
 
 priv fn pkg_cli_is_local_path(s: str) -> bool {
-    s == "." || s == ".." || s.starts_with("./") || s.starts_with("../") || s.starts_with("/")
+    let flavor = std.path.host_flavor()
+    std.path.is_abs_in(flavor, s) || s == "." || s == ".." || s.starts_with("./") || s.starts_with("../")
+        || (flavor is .Windows && (s.starts_with(".\\") || s.starts_with("..\\")))
 }
 
 priv fn pkg_cli_pick_name(explicit: Option<str>, inferred: str, spec: str) -> str fails { PkgFault } {
@@ -180,7 +182,7 @@ priv fn pkg_cli_check_no_shadow(
 ///   otherwise `tag`).
 /// - Git URLs (`https://`, `http://`, `ssh://`, `git://`, `file://`) keep their URL and explicit
 ///   selector.
-/// - Local paths (`.`, `..`, `./`, `../`, `/`) produce `DepSource.Path`.
+/// - Absolute paths and paths starting with a `.` or `..` component use host separators.
 /// - Every external dependency whose effective name matches a local workspace member or the root
 ///   package is refused regardless of spec form or `--name`.
 priv fn pkg_normalize_add_spec(
@@ -278,7 +280,8 @@ priv fn pkg_normalize_add_spec(
                 fail PkgFault { why: "invalid local path dependency '$spec'" }
             }
         }
-        let name = pkg_cli_pick_name(explicit_name, pkg_cli_basename(spec), spec)?
+        let leaf = std.path.file_name_in(std.path.host_flavor(), spec) ?? ""
+        let name = pkg_cli_pick_name(explicit_name, leaf, spec)?
         return blood.drive_core.DepSpec {
             name,
             source: blood.drive_core.DepSource.Path { path: spec.clone() },

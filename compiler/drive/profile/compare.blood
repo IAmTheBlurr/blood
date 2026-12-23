@@ -20,7 +20,8 @@ fn prof_pin_fault_exit(rendered: str) -> u8 {
 }
 
 /// Splits an `--against` command line into argv tokens without invoking a shell
-/// (supports `'...'`, `"..."`, and `\` escapes). Rejects embedded NUL bytes and empty `argv[0]`.
+/// (supports `'...'`, `"..."`, and `\` escapes). On Windows, keep path separators outside
+/// quotes unless they escape whitespace or a quote. Reject embedded NUL and empty `argv[0]`.
 pub fn profile_split_argv(raw: str) -> Result<Vec<str>, str> {
     let out: Vec<str> = []
     let cur = std.bytes.Bytes.new()
@@ -44,10 +45,14 @@ pub fn profile_split_argv(raw: str) -> Result<Vec<str>, str> {
                 if i + 1u64 >= raw.len() {
                     return .Err("trailing backslash in --against command")
                 }
-                i += 1u64
-                let esc = raw.byte(i)
+                let esc = raw.byte(i + 1u64)
                 if esc == 0u8 { return .Err("NUL byte in --against command") }
-                cur.push_byte(esc)
+                if std.os.windows() && esc != ' ' && esc != '\t' && esc != '\n' && esc != '\r' && esc != '\'' && esc != '"' {
+                    cur.push_byte(b)
+                } else {
+                    i += 1u64
+                    cur.push_byte(esc)
+                }
                 in_tok = true
             } else {
                 cur.push_byte(b)

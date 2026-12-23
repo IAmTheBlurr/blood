@@ -506,7 +506,9 @@ test "Windows resolve_needs_cwd_in, temp_name_in, and temp_dir_base_in handle dr
     let win: std.path.PathFlavor = std.path.PathFlavor.Windows
     let posix: std.path.PathFlavor = std.path.PathFlavor.Posix
 
-    // Prefixed Windows paths skip cwd(); bare rooted \foo and relative paths require cwd() for drive prefix.
+    // A drive alone does not specify the current directory on that drive.
+    assert std.sys.resolve_needs_cwd_in(win, "C:")
+    assert std.sys.resolve_needs_cwd_in(win, "c:src")
     assert !std.sys.resolve_needs_cwd_in(win, "C:\\dir\\file.blood")
     assert !std.sys.resolve_needs_cwd_in(win, "\\\\srv\\share\\a")
     assert !std.sys.resolve_needs_cwd_in(win, "\\\\?\\C:\\dir\\file")
@@ -521,6 +523,9 @@ test "Windows resolve_needs_cwd_in, temp_name_in, and temp_dir_base_in handle dr
     assert walk_offline(win, "", "C:\\dir\\sub\\..\\file.blood") == "C:\\dir\\file.blood"
     assert walk_offline(win, "D:\\repo", "\\rooted\\file.blood") == "D:\\rooted\\file.blood"
     assert walk_offline(win, "D:\\repo", "sub\\..\\a.blood") == "D:\\repo\\a.blood"
+    assert walk_offline(win, "C:\\work\\app", "c:") == "C:\\work\\app"
+    assert walk_offline(win, "C:\\work\\app", "C:..\\lib") == "C:\\work\\lib"
+    assert walk_offline(win, "D:\\repo", "C:src") == "C:src"
 
     // Sibling temp file beside C:\dir\file must land in C:\dir, never .C:\dir\file.blood-tmp-...
     let leaf: str = std.path.file_name_in(win, "C:\\dir\\file.txt")?

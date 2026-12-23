@@ -54,6 +54,8 @@ blood pkg why NAME
 blood pkg info NAME
 ```
 
+On Windows, `blood pkg add ..\local-lib` and `blood pkg add ../local-lib` name the same member. You can also pass its full path. Blood writes a path relative to the package in `package.blood`. The dependency must stay inside the workspace.
+
 `add` also takes `--name`, `--test`, `--path`, `--hash`, `--caps`, `--allow-ffi`, `--allow-callback IDENT`, `--dry-run` and `--offline`; a Git URL takes one of `--tag`, `--branch` or `--rev`.
 
 `.Blood` uses the release tag, so `csv@ref`, `--tag`, `--branch` and `--rev` are refused. Between releases a source build can keep the last version number while `std` changes. To match that build, use its full lowercase commit SHA for each direct dependency: change `http`'s `source` to `.Git { url: "https://github.com/anomalyco/blood.git", rev: "SHA", path: "pkg/http" }`, keep `caps` and `grants`, then run `blood pkg lock`. Workspace siblings follow that commit.
@@ -77,8 +79,8 @@ Blood's own packages lock to `refs/tags/vX.Y.Z`, so run `blood pkg update` after
 
 ## Environment variables
 
-- `BLOOD_TOOLCHAIN_REPO=owner/repo`: the GitHub repository for compilers and Blood's own packages, normally `anomalyco/blood`. If it's unset, compiler downloads try `BLOOD_RELEASE_REPO`.
-- `BLOOD_PKG_OFFICIAL_REPO`: changes the official repository URL, keeping the release tag for `.Blood`. Use `https://` or a clone's full path.
+- `BLOOD_TOOLCHAIN_REPO=owner/repo`: the GitHub repository for compilers and Blood's own packages, normally `anomalyco/blood`. Compiler downloads require `owner/repo` and try `BLOOD_RELEASE_REPO` if it's unset. Package fetches also accept a URL or an absolute path, including a Windows drive path.
+- `BLOOD_PKG_OFFICIAL_REPO`: changes the official repository URL, keeping the release tag for `.Blood`. Use `https://` or a clone's full path. Git repository arguments must be free of whitespace.
 - `BLOOD_PKG_CACHE`: where fetched packages are kept, normally `~/.cache/blood/pkgs` (`%LOCALAPPDATA%\blood\pkgs` on Windows).
 - `BLOOD_PKG_ALLOW_LOCAL=1`: for testing, lets packages you fetch depend on local `file://` repositories. Your own `deps` never need it.
 - `BLOOD_STD_STORE`: the precompiled standard library, normally the `std-store` folder beside `blood`. `0` turns it off. A path is ignored when `blood` switches to another version.

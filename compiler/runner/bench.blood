@@ -510,9 +510,12 @@ pub enum BenchJudgeOutcome {
 @derive(std.Json)
 priv struct BenchVerdictEnvelope { ok: bool, status: str, exit_code: u8, saved: Option<str>, notes: Vec<str>, baseline: BenchBaseline }
 
-/// Resolve `--save` / `--compare`: bare `<NAME>` maps to `.blood/bench/<NAME>.jsonl`.
+/// Resolve `--save` / `--compare`. A host separator makes the argument a path.
+/// A bare `<NAME>` maps to `.blood/bench/<NAME>.jsonl`.
 pub fn bench_resolve_baseline_path(raw: str) -> str {
-    if raw.contains("/") || raw.ends_with(".jsonl") || raw.ends_with(".json") { raw.clone() } else { ".blood/bench/$raw.jsonl" }
+    if raw.contains("/") || (std.os.windows() && raw.contains("\\")) || raw.ends_with(".jsonl") || raw.ends_with(".json") {
+        raw.clone()
+    } else { ".blood/bench/$raw.jsonl" }
 }
 
 priv fn bench_split_ws(line: str) -> Vec<str> {

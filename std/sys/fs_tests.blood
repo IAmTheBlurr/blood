@@ -4962,6 +4962,18 @@ test "DT_UNKNOWN resolves via open dir fd with AT_SYMLINK_NOFOLLOW and push_pack
     };
 }
 
+test "SystemFs.resolve anchors a bare drive at its current directory on Windows" {
+    if !std.os.windows() { return }
+    provide { std.sys.SystemFs } {
+        let here = std.sys.Fs.resolve(".")?
+        if std.path.parse_win_prefix(here).kind is .DriveAbs {
+            let drive = here[0..2].clone()
+            assert std.sys.Fs.resolve(drive)? == here
+            assert std.sys.Fs.resolve("$drive.")? == here
+        }
+    }
+}
+
 test "resolve distinguishes Windows separators from literal slashes and backslashes" {
     for path in ["", ".", "..", "file.", "file/..", "C:."] {
         assert !resolve_needs_dir_in(.Windows, path)

@@ -2164,8 +2164,8 @@ priv fn new_resolve_walk(flavor: PathFlavor, abs: bool, move prefix: str, prefix
     ResolveWalk { flavor, abs, prefix, prefix_has_sep, resolved: std.Vec.new(), queue, hops: 0u64 }
 }
 
-/// Starts a symlink-aware walk of `path` anchored at `base` under `flavor` (ignoring `base` when
-/// `base` is empty or `path` is absolute/prefixed).
+/// Starts a symlink-aware walk of `path` anchored at `base` under `flavor`. A drive-relative
+/// Windows path uses the supplied directory only when it is on the same drive.
 pub fn resolve_start_in(flavor: PathFlavor, base: str, path: str) -> ResolveWalk {
     let queue: std.Vec<str> = std.Vec.new()
     match flavor {
@@ -2180,23 +2180,21 @@ pub fn resolve_start_in(flavor: PathFlavor, base: str, path: str) -> ResolveWalk
         },
         PathFlavor.Windows => {
             let pp: WinPrefix = parse_win_prefix(path)
-            if win_has_prefix(pp.kind) {
+            let bp: WinPrefix = parse_win_prefix(base)
+            let same_drive = pp.kind is WinPrefixKind.DriveRel && bp.has_root && pp.drive == bp.drive
+            if win_has_prefix(pp.kind) && !same_drive {
                 push_parts_rev_from(mut queue, path, pp.root_end, PathFlavor.Windows, win_kind_seps_literal(pp.kind))
                 return new_resolve_walk(PathFlavor.Windows, pp.has_root, win_prefix_str(path, pp), pp.root_end > pp.prefix_end, move queue)
             }
             if pp.kind is WinPrefixKind.Rooted {
                 push_parts_rev_from(mut queue, path, pp.root_end, PathFlavor.Windows, false)
-                if base.len > 0u64 {
-                    let bp: WinPrefix = parse_win_prefix(base)
-                    if win_has_prefix(bp.kind) {
-                        return new_resolve_walk(PathFlavor.Windows, true, win_prefix_str(base, bp), true, move queue)
-                    }
+                if win_has_prefix(bp.kind) {
+                    return new_resolve_walk(PathFlavor.Windows, true, win_prefix_str(base, bp), true, move queue)
                 }
                 return new_resolve_walk(PathFlavor.Windows, true, "", true, move queue)
             }
-            push_parts_rev_from(mut queue, path, 0u64, PathFlavor.Windows, false)
+            push_parts_rev_from(mut queue, path, pp.root_end, PathFlavor.Windows, false)
             if base.len > 0u64 {
-                let bp: WinPrefix = parse_win_prefix(base)
                 push_parts_rev_from(mut queue, base, bp.root_end, PathFlavor.Windows, win_kind_seps_literal(bp.kind))
                 return new_resolve_walk(PathFlavor.Windows, bp.has_root, win_prefix_str(base, bp), bp.root_end > bp.prefix_end, move queue)
             }

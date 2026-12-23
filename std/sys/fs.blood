@@ -611,7 +611,13 @@ pub layer std.sys.SystemFs: std.sys.Fs {
         };
         let flavor: std.path.PathFlavor = std.path.host_flavor();
         let base: str = if std.sys.resolve_needs_cwd_in(flavor, path) {
-            provide { std.sys.FsSys } { std.sys.cwd()? }
+            // Ask Windows for the directory of that drive alone. The walk must still see
+            // each component of the suffix, including any links followed by `..`.
+            if std.os.windows() && std.path.parse_win_prefix(path).kind is .DriveRel {
+                winp_full_path(path[0..2].clone())?
+            } else {
+                provide { std.sys.FsSys } { std.sys.cwd()? }
+            }
         } else {
             ""
         };
@@ -1794,12 +1800,12 @@ fn resolve_next_is_parent(w: std.path.ResolveWalk) -> bool {
 }
 
 /// Whether resolving `path` under `flavor` requires the current working directory as `base`.
-/// On POSIX, only relative paths need `cwd`; on Windows, bare rooted paths (`\foo`, `/foo`) also
-/// need `cwd` to supply their drive/volume prefix, so only paths carrying a Windows prefix skip it.
+/// On Windows, rooted paths need the current volume and drive-relative paths need that
+/// drive's current directory.
 pub fn std.sys.resolve_needs_cwd_in(flavor: std.path.PathFlavor, path: str) -> bool {
     match flavor {
         std.path.PathFlavor.Posix => !std.path.is_abs_in(std.path.PathFlavor.Posix, path),
-        std.path.PathFlavor.Windows => !std.path.has_win_prefix(path),
+        std.path.PathFlavor.Windows => std.path.parse_win_prefix(path).kind is .Relative | .Rooted | .DriveRel,
     }
 }
 

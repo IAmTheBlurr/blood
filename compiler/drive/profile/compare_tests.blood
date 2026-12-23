@@ -53,6 +53,13 @@ priv fn pc_empty_report() -> ProfileReport {
 test "profile_compare: argv splitter, --allow-exit parser, and CLI flag validation" {
     let Result.Ok(v1) = profile_split_argv("./old --flag 'a b' \"c\\\"d\" e\\ f") else { assert false; return }
     assert v1 == ["./old", "--flag", "a b", "c\"d", "e f"]
+    if std.os.windows() {
+        let .Ok(argv) = profile_split_argv("C:\\bin\\old.exe ..\\input \\\\server\\share\\file") else { assert false; return }
+        assert argv == ["C:\\bin\\old.exe", "..\\input", "\\\\server\\share\\file"]
+    } else {
+        let .Ok(argv) = profile_split_argv("bin\\x") else { assert false; return }
+        assert argv == ["binx"]
+    }
     let Result.Err(e_empty) = profile_split_argv("   ") else { assert false; return }
     assert e_empty.contains("--against") && !e_empty.contains("--vs")
     let Result.Err(e_quote) = profile_split_argv("./old 'unterminated") else { assert false; return }

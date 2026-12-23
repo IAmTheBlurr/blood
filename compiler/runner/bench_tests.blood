@@ -563,6 +563,12 @@ test "bench_judge: path resolution, sums lookup, twin parsing, and JSONL last-li
     assert bench_resolve_baseline_path("prev.jsonl") == "prev.jsonl"
     assert bench_resolve_baseline_path("dir/base") == "dir/base"
     assert bench_resolve_baseline_path("/tmp/x.json") == "/tmp/x.json"
+    if std.os.windows() {
+        assert bench_resolve_baseline_path("C:\\perf\\base") == "C:\\perf\\base"
+        assert bench_resolve_baseline_path("perf\\base") == "perf\\base"
+    } else {
+        assert bench_resolve_baseline_path("perf\\base") == ".blood/bench/perf\\base.jsonl"
+    }
 
     let sums = bench_parse_sums("# comment\n\nvec_sum_i64\t4345562413545316847\napp.bench_exact 99\n")?
     assert bench_lookup_key<u64>(sums.clone(), "app.bench_exact") is Option.Some { value: 99u64 }
