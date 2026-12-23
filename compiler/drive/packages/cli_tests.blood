@@ -4146,6 +4146,30 @@ test "pkg cli: DepSource.Blood resolves official packages via mirror workspace.b
     }
 }
 
+test "pkg cli: Windows paths select local packages and preserve dependency checks" {
+    let empty: Vec<blood.drive_core.PkgFound> = []
+    if !std.os.windows() {
+        assert pcli_norm_fails(PkgAddRequest { spec: "..\\lib" }, true, empty, "app")
+        return
+    }
+    provide { std.os.Libc, std.sys.SystemFs } {
+        let ws = std.os.temp_dir(blood.drive_core.host_temp_dir(), "pkg-win-paths")?
+        defer { std.os.remove_all(ws) ?? () }
+        std.sys.Fs.make_dir_all("$ws/app")?
+        std.sys.Fs.make_dir_all("$ws/lib")?
+        pf_write("$ws/workspace.blood", "Workspace { members: [\"app\", \"lib\"] }\n")
+        pf_write("$ws/app/package.blood", "Package { name: \"app\" }\n")
+        pf_write("$ws/lib/package.blood", "Package { name: \"lib\" }\n")
+        let full = std.path.normalize_in(.Windows, "$ws/lib")
+        for spec in ["..\\lib", ".\\..\\lib\\", full.clone(), blood.drive_core.path_to_slashes(full)] {
+            let req = PkgAddRequest { spec: spec.clone() }
+            let prep = pkg_cli_prepare_add("$ws/app/package.blood", ws, "$ws/package.lock", req, false)?
+            assert prep.dep.name == "lib" && prep.dep.source is blood.drive_core.DepSource.Path { path: "../lib" }
+            assert pcli_norm_fails(PkgAddRequest { spec: spec.clone(), tag: .Some("v1") }, true, empty, "app")
+        }
+    }
+}
+
 test "pkg cli: join and path key use flavor separators and absolute roots" {
     // POSIX join preserves a literal trailing backslash directory name while avoiding doubled slashes.
     assert pkg_cli_join_in(.Posix, ".", "leaf") == "leaf"

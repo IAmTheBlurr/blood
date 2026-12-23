@@ -54,6 +54,8 @@ blood pkg why NAME
 blood pkg info NAME
 ```
 
+On Windows, `blood pkg add ..\local-lib` and `blood pkg add ../local-lib` name the same member. You can also pass its full path. Blood writes a path relative to the package in `package.blood`. The dependency must stay inside the workspace.
+
 `add` also takes `--name`, `--test`, `--path`, `--hash`, `--caps`, `--allow-ffi`, `--allow-callback IDENT`, `--dry-run` and `--offline`; a Git URL takes one of `--tag`, `--branch` or `--rev`.
 
 `.Blood` uses the release tag, so `csv@ref`, `--tag`, `--branch` and `--rev` are refused. Between releases a source build can keep the last version number while `std` changes. To match that build, use its full lowercase commit SHA for each direct dependency: change `http`'s `source` to `.Git { url: "https://github.com/anomalyco/blood.git", rev: "SHA", path: "pkg/http" }`, keep `caps` and `grants`, then run `blood pkg lock`. Workspace siblings follow that commit.
