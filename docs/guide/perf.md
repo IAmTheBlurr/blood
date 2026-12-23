@@ -19,6 +19,8 @@ Measure first: same machine, one change, old and new runs interleaved.
 
 In code: `std.perf.now_ns()`, and per-thread `heap_allocs()`, `heap_bytes()` and `buffer_copies()`. Keep a number or `bool` alive with `x.black_box()`.
 
+On Windows, `--against C:\bin\old.exe` keeps the backslashes. For a path with spaces in PowerShell, quote the executable inside the command string, as in `--against '"C:\old builds\app.exe" --fast'`.
+
 ## Benchmarks
 
 You can pass a directory such as `C:\work\app\src` without a trailing separator. For `--save` and `--compare`, a bare name such as `main` means `.blood/bench/main.jsonl`. A path such as `perf\main` on Windows names that file directly.
