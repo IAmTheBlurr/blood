@@ -264,7 +264,7 @@ priv fn bench_k2_discover_rows(
             for i in 0..rows.len() { if rows[i].path == file { bench_k2_collect(i, rows[i], req.filter, bencher_lin, bencher_def, mut found) } }
             continue
         }
-        let explicit_dir = raw == "." || raw.ends_with("/") || raw.ends_with("\\")
+        let explicit_dir = raw == "." || raw.ends_with("/") || raw.ends_with("\\") || std.path.is_abs_in(std.path.host_flavor(), raw)
         if explicit_dir || !raw.contains(":") {
             let dir = cli_path_key(qv2_rel_key(root, raw))
             let matched = for fp in observed.keys_view() { if lint_in_dir(fp, dir) { break true } } else { false }

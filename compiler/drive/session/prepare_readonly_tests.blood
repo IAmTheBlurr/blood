@@ -436,6 +436,9 @@ test "K2 bench reports otherwise-eligible benchmarks excluded for service needs 
         let dir_out = b2b_bench(root, CliInvocation { format: .Json, ..b2b_inv(db, .Bench { req: BenchRequest { targets: ["src/"] } }) }, id)
         assert dir_out.code == 1
         let dir_probe = std.json.decode<BenchExcludedJson>(dir_out.text.trim())?
+        let absolute = std.path.join_in(std.path.host_flavor(), root, "src")
+        let by_path = b2b_bench(root, CliInvocation { format: .Json, ..b2b_inv(db, .Bench { req: BenchRequest { targets: [absolute] } }) }, id)
+        assert by_path.code == dir_out.code && by_path.text == dir_out.text
         assert dir_probe.excluded.len() == 3 && dir_probe.message.contains("note: 1 other matching benchmark was not run (`app.bench_tiny`)")
 
         // Filtering to the plain benchmark (or targeting the plain file) succeeds cleanly with untouched JSON envelope.

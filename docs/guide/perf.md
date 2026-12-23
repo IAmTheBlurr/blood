@@ -21,6 +21,8 @@ In code: `std.perf.now_ns()`, and per-thread `heap_allocs()`, `heap_bytes()` and
 
 ## Benchmarks
 
+You can pass a directory such as `C:\work\app\src` without a trailing separator. For `--save` and `--compare`, a bare name such as `main` means `.blood/bench/main.jsonl`. A path such as `perf\main` on Windows names that file directly.
+
 `blood bench [-k SUBSTR] [--samples N] [--hw] [--save TAG] [--compare REF]` runs every public `bench_*` function (`mut b: std.perf.Bencher` -> `u64`, no `needs`, `fails`, `requires` or type params). Any matched benchmark declaring `needs` exits 1 (`unsupported_service_needs` in `--json`) before running any benchmark:
 
 ```blood
