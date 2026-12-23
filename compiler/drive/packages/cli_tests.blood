@@ -3987,6 +3987,12 @@ test "pkg_official_repo_url precedence: BLOOD_PKG_OFFICIAL_REPO > BLOOD_TOOLCHAI
         blood.drive_core.host_setenv("BLOOD_TOOLCHAIN_REPO", "example-org/blood-mirror.git")
         assert pkg_official_repo_url() == "https://github.com/example-org/blood-mirror.git"
 
+        if std.os.windows() {
+            for path in ["C:\\work\\mirror", "D:/src/mirror.git"] {
+                blood.drive_core.host_setenv("BLOOD_TOOLCHAIN_REPO", path)
+                assert pkg_official_repo_url() == path
+            }
+        }
         blood.drive_core.host_setenv("BLOOD_PKG_OFFICIAL_REPO", "file:///tmp/custom-blood.git")
         assert pkg_official_repo_url() == "file:///tmp/custom-blood.git"
     }
