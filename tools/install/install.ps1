@@ -26,8 +26,8 @@
       - Updates HKCU\Environment\Path strictly via RegistryValueOptions.DoNotExpandEnvironmentNames
         and RegistryValueKind.ExpandString (preserving REG_EXPAND_SZ) and broadcasts
         WM_SETTINGCHANGE("Environment") via SendMessageTimeoutW(..., SMTO_ABORTIFHUNG, 2000).
-      - Runs a non-blocking toolchain doctor check for LLVM-C.dll, clang.exe, lld-link.exe,
-        and Windows SDK / MSVC import libraries.
+      - Checks for clang.exe, lld-link.exe, and Windows SDK / MSVC import libraries
+        without blocking installation.
 
 .EXAMPLE
     # Offline / CI install without touching HKCU\Environment:
@@ -1492,14 +1492,11 @@ function Sort-BloodVersionDirectoriesDesc {
 }
 
 function Invoke-BloodToolchainDoctor {
-    param([string]$InstallBinDir)
-
     Write-Host ""
     Write-Host "Toolchain check (non-blocking):"
 
     $isArm64 = ($env:PROCESSOR_ARCHITECTURE -eq "ARM64" -or $env:PROCESSOR_ARCHITEW6432 -eq "ARM64")
     $libArch = if ($isArm64) { "arm64" } else { "x64" }
-    $stdLlvmDirs = Get-BloodStandardLlvmDirs
 
     # 1. clang.exe & lld-link.exe (PATH + standard LLVM / VS BuildTools / Scoop directories)
     $clangPath = Find-BloodToolchainExecutable -ExeName "clang.exe" -EnvOverride "BLOOD_CC"
@@ -1509,38 +1506,11 @@ function Invoke-BloodToolchainDoctor {
         if (Test-Path -LiteralPath $siblingLld) { $lldPath = $siblingLld }
     }
 
-    $llvmCandidates = New-Object 'System.Collections.Generic.List[string]'
-    foreach ($envName in @("BLOOD_LLVM_DLL", "BLOOD_LIBLLVM")) {
-        $v = [System.Environment]::GetEnvironmentVariable($envName)
-        if (-not [string]::IsNullOrWhiteSpace($v)) { $llvmCandidates.Add($v) }
-    }
-    if ($clangPath) {
-        $clangDir = [System.IO.Path]::GetDirectoryName($clangPath)
-        if ($clangDir) { $llvmCandidates.Add((Join-Path $clangDir "LLVM-C.dll")) }
-    }
-    foreach ($dir in $stdLlvmDirs) {
-        $llvmCandidates.Add((Join-Path $dir "LLVM-C.dll"))
-    }
-    if (-not [string]::IsNullOrWhiteSpace($InstallBinDir)) {
-        $llvmCandidates.Add((Join-Path $InstallBinDir "LLVM-C.dll"))
-    }
-
-    $llvmDll = $null
-    foreach ($c in $llvmCandidates) {
-        if (-not [string]::IsNullOrWhiteSpace($c) -and (Test-Path -LiteralPath $c)) {
-            $llvmDll = $c
-            break
-        }
-    }
-
     if ($clangPath) { Write-Host "  [ok]   clang.exe     -> $clangPath" }
     else { Write-Host "  [warn] clang.exe     -> not found on PATH or standard LLVM/VS/Scoop directories" }
 
     if ($lldPath) { Write-Host "  [ok]   lld-link.exe  -> $lldPath" }
     else { Write-Host "  [warn] lld-link.exe  -> not found on PATH or standard LLVM/VS/Scoop directories" }
-
-    if ($llvmDll) { Write-Host "  [ok]   LLVM-C.dll    -> $llvmDll" }
-    else { Write-Host "  [warn] LLVM-C.dll    -> not found (in-process codegen falls back to clang.exe)" }
 
     # 2. Windows SDK libs (kernel32.lib + ucrt.lib) with proper numeric Version sorting
     $sdkLibBase = "C:\Program Files (x86)\Windows Kits\10\Lib"
@@ -1592,8 +1562,8 @@ function Invoke-BloodToolchainDoctor {
         Write-Host "  [warn] MSVC Tools    -> msvcrt.lib ($libArch) not found"
     }
 
-    if (-not $clangPath -or -not $lldPath -or -not $llvmDll) {
-        Write-Host "  hint:  Install LLVM 18+ (clang.exe, lld-link.exe, LLVM-C.dll):"
+    if (-not $clangPath -or -not $lldPath) {
+        Write-Host "  hint:  Install LLVM 16+ (clang.exe, lld-link.exe):"
         Write-Host "         winget install LLVM.LLVM"
     }
     if (-not $hasWinSdk -or -not $hasMsvc) {
@@ -2163,7 +2133,7 @@ function Invoke-BloodInstall {
         Write-Host "  std-store: $liveSlotDir"
 
         if (-not $SkipDoctor) {
-            Invoke-BloodToolchainDoctor -InstallBinDir $liveBinDir
+            Invoke-BloodToolchainDoctor
         }
 
         return [pscustomobject]@{

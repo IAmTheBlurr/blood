@@ -926,6 +926,25 @@ try {
     Assert-True ((Resolve-BloodCanonicalArch -ArchName "arm64") -eq "aarch64") "Resolve-BloodCanonicalArch maps arm64 -> aarch64"
     Assert-True ((Resolve-BloodCanonicalArch -ArchName "x64") -eq "x86_64") "Resolve-BloodCanonicalArch maps x64 -> x86_64"
 
+    # Exercise the doctor's LLVM advice independently of the tools on the host.
+    foreach ($missing in @("", "clang.exe", "lld-link.exe")) {
+        $report = & {
+            function Find-BloodToolchainExecutable {
+                param($ExeName, $EnvOverride)
+                if ($ExeName -ne $missing) { return (Join-Path $WorkDir "mock-llvm\$ExeName") }
+            }
+            Invoke-BloodToolchainDoctor 6>&1
+        }
+        $doctor = $report -join "`n"
+        $installHint = $doctor.Contains("winget install LLVM.LLVM")
+        Assert-True (-not $doctor.Contains("LLVM-C.dll")) "Windows toolchain check does not advertise LLVM-C.dll"
+        if ($missing) {
+            Assert-True ($doctor -match "\[warn\]\s+$([regex]::Escape($missing))" -and $installHint) "Missing $missing prompts an LLVM install"
+        } else {
+            Assert-True ($doctor -match '\[ok\]\s+clang\.exe' -and $doctor -match '\[ok\]\s+lld-link\.exe' -and -not $installHint) "Clang and lld-link suffice without an LLVM install hint"
+        }
+    }
+
     # Visual Studio 2026 ("18") toolchain discovery regression tests (#144)
     $prevProcArch = $env:PROCESSOR_ARCHITECTURE
     $prevProcArchW64 = $env:PROCESSOR_ARCHITEW6432

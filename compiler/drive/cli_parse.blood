@@ -1183,7 +1183,7 @@ pub fn verb_help(word: str) -> str {
     out.push("\n")
     if word == "test" {
         out.push("Fuzz (--fuzz) uses candidates (50) or seconds (30s) per target. --dev is the default; --release (-O3) combines freely with --guard[=underflow] or one of --asan/--tsan/--ubsan (not both). Trace one test, one seed or one replay on the VM.\n")
-        out.push("env: BLOOD_TEST_TIMEOUT_MS=MS (default timeout), BLOOD_TEST_VM=1 (VM lane for pure tests), BLOOD_TEST_CC=clang|libllvm, BLOOD_TEST_COHORT=0|1 (disable/force cohorting), BLOOD_TEST_ALL_REACHING=1 (same as --all-reaching), BLOOD_TEST_PROFILE=1 (phase timings), BLOOD_NO_VERDICT_CACHE=1 (bypass cached verdicts)\n")
+        out.push("env: BLOOD_TEST_TIMEOUT_MS=MS (default timeout), BLOOD_TEST_VM=1 (VM lane for pure tests), BLOOD_TEST_CC=clang|libllvm (Windows hosts and targets use clang), BLOOD_TEST_COHORT=0|1 (disable/force cohorting), BLOOD_TEST_ALL_REACHING=1 (same as --all-reaching), BLOOD_TEST_PROFILE=1 (phase timings), BLOOD_NO_VERDICT_CACHE=1 (bypass cached verdicts)\n")
     } else if word == "load" {
         out.push("flags: ${format_verb_flags(sp.flags)}\n")
         out.push("DIR should be the package or workspace root, not a workspace member directory; for a workspace, run from the workspace root (for example 'blood load .').\n")
